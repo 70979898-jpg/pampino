@@ -1,0 +1,365 @@
+    :root {
+      --bg: #fafafa;
+      --card: #ffffff;
+      --accent: #b33a2f;
+      --muted: #6b7280;
+      --success: #16a34a;
+      --shadow: 0 8px 24px rgba(12, 18, 27, 0.08);
+      --max-width: 1100px;
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    html,
+    body {
+      height: 100%;
+      margin: 0;
+      font-family: Montserrat, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial;
+      background: var(--bg);
+      color: #111
+    }
+
+    .wrap {
+      max-width: var(--max-width);
+      margin: 18px auto;
+      padding: 16px
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px
+    }
+
+    .logo {
+      width: 64px;
+      height: 64px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #ffd6b5, #ffecd2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "Playfair Display", serif;
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 18px;
+      box-shadow: var(--shadow)
+    }
+
+    h1 {
+      font-size: 1.25rem;
+      margin: 0
+    }
+
+    .lead {
+      color: var(--muted);
+      font-size: 0.95rem
+    }
+
+    nav {
+      display: flex;
+      gap: 8px;
+      align-items: center
+    }
+
+    .btn {
+      background: var(--accent);
+      color: #fff;
+      border: 0;
+      padding: 10px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600
+    }
+
+    .btn.ghost {
+      background: transparent;
+      color: var(--accent);
+      border: 1px solid rgba(179, 58, 47, 0.12)
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      gap: 14px;
+      margin-top: 16px
+    }
+
+    @media (max-width:980px) {
+      .layout {
+        grid-template-columns: 1fr
+      }
+    }
+
+    .card {
+      background: var(--card);
+      padding: 14px;
+      border-radius: 12px;
+      box-shadow: var(--shadow)
+    }
+
+    /* filtros y buscador */
+    .controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap
+    }
+
+    input[type="search"],
+    select {
+      padding: 8px;
+      border-radius: 10px;
+      border: 1px solid #eef3f7;
+      background: #fbfdff
+    }
+
+    .categories {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap
+    }
+
+    .chip {
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid #f1f5f9;
+      cursor: pointer
+    }
+
+    .chip.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 6px 18px rgba(179, 58, 47, 0.12)
+    }
+
+    /* grid de productos */
+    .catalog {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px
+    }
+
+    @media (max-width:700px) {
+      .catalog {
+        grid-template-columns: 1fr
+      }
+    }
+
+    .dish {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      border-radius: 10px;
+      padding: 10px;
+      border: 1px solid #f1f5f9
+    }
+
+    .dish img {
+      width: 120px;
+      height: 90px;
+      object-fit: cover;
+      border-radius: 8px
+    }
+
+    .dish .meta {
+      flex: 1
+    }
+
+    .dish h4 {
+      margin: 0;
+      font-size: 1rem
+    }
+
+    .dish .desc {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-top: 6px
+    }
+
+    .dish .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 8px;
+      gap: 8px
+    }
+
+    .price {
+      font-weight: 700;
+      color: var(--accent)
+    }
+
+    .small {
+      font-size: 0.9rem;
+      color: var(--muted)
+    }
+
+    .ingredient-pill {
+      display: inline-block;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid #f1f5f9;
+      margin: 4px 4px 0 0;
+      font-size: 12px
+    }
+
+    /* carrito lateral */
+    .cart {
+      position: sticky;
+      top: 18px
+    }
+
+    .cart .items {
+      max-height: 420px;
+      overflow: auto;
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px
+    }
+
+    .cart-item {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      border-radius: 8px;
+      padding: 8px;
+      border: 1px solid #f1f5f9
+    }
+
+    .qty {
+      display: flex;
+      gap: 6px;
+      align-items: center
+    }
+
+    .qty button {
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid #e6eef8;
+      background: #fff;
+      cursor: pointer
+    }
+
+    .total-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 12px;
+      font-weight: 700
+    }
+
+    .muted {
+      color: var(--muted)
+    }
+
+    /* modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 12, 20, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 60
+    }
+
+    .modal h3 {
+      margin-top: 0
+    }
+
+    /* footer */
+    footer {
+      margin-top: 18px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+      padding-bottom: 40px
+    }
+
+    /* micro */
+    .flex {
+      display: flex;
+      gap: 8px;
+      align-items: center
+    }
+
+    .badge {
+      font-size: 12px;
+      padding: 6px 8px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid #f1f5f9
+    }
+
+    .small-action {
+      background: transparent;
+      border: 0;
+      color: var(--accent);
+      cursor: pointer
+    }
+
+    /* modal (Contenedor principal, que ahora se comporta como backdrop) */
+    .modal {
+      /* Oculta el modal por defecto */
+      display: none; 
+      
+      /* PROPIEDADES DE CENTRADO AÑADIDAS */
+      align-items: center; /* Centrado vertical */
+      justify-content: center; /* Centrado horizontal */
+      
+      /* Dimensiones y Posicionamiento */
+      position: fixed; 
+      z-index: 1000; 
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      overflow-y: auto; /* Permite scroll si el contenido es muy alto */
+      
+      background-color: rgba(0, 0, 0, 0.5); /* Fondo semi-transparente y oscuro */
+      padding: 18px; /* Espaciado interno */
+    }
+
+    /* Esta clase será añadida por JS cuando quieras MOSTRAR el modal */
+    .modal.show {
+        /* Ya definimos display: flex arriba, solo necesitamos sobrescribir display: none */
+        display: flex; 
+    }
+
+    .modal-content {
+      background: #fff;
+      padding: 18px;
+      border-radius: 12px;
+      max-width: 800px; /* Puedes ajustar este ancho */
+      width: 95%;
+      box-shadow: 0 12px 40px rgba(12, 18, 27, 0.28);
+    }
+
+    .close {
+      color: #aaa;
+      float: right; /* Moverlo a la derecha */
+      font-size: 28px;
+      font-weight: bold;
+      cursor: pointer; /* IMPORTANTE: Muestra el cursor de puntero */
+    }
+
+    .close:hover,
+    .close:focus {
+      color: #111;
+      text-decoration: none;
+      cursor: pointer;
+    }

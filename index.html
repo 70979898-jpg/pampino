@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sabor Pampino – Bienvenido</title>
+
+<style>
+  *{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+  }
+
+  body, html{
+    height:100%;
+    font-family:Arial, sans-serif;
+  }
+
+  /* Imagen de fondo */
+  .portada{
+    height:100vh;
+    width:100%;
+    background-image: url("imagenes/portada.jpg"); /* ← TU IMAGEN */
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    color:white;
+    text-shadow:0 4px 10px rgba(0,0,0,0.7);
+    position:relative;
+  }
+
+  /* Capa oscura para mejorar legibilidad */
+  .overlay{
+    position:absolute;
+    inset:0;
+    background:rgba(0,0,0,0.4);
+  }
+
+  .contenido{
+    position:relative;
+    z-index:2;
+    text-align:center;
+  }
+
+  h1{
+    font-size:4rem;
+    font-weight:bold;
+    margin-bottom:10px;
+  }
+
+  p{
+    font-size:1.3rem;
+    margin-bottom:25px;
+  }
+
+  .btn{
+    padding:12px 35px;
+    background:#ff8c42;
+    color:white;
+    border:none;
+    border-radius:10px;
+    font-size:1.3rem;
+    cursor:pointer;
+    font-weight:bold;
+    box-shadow:0 5px 15px rgba(0,0,0,0.3);
+    transition:.2s;
+  }
+
+  .btn:hover{
+    transform:scale(1.05);
+  }
+</style>
+
+</head>
+<body>
+
+<div class="portada">
+  <div class="overlay"></div>
+<img src="imagenes/logoss.png" alt="Descripción de la imagen" width="300">
+
+  <div class="contenido">
+    
+    <p>Restaurante Turístico – Tradición y Sabor del Perú</p>
+    <button class="btn" onclick="entrar()">Entrar al Menú</button>
+  </div>
+</div>
+
+<script>
+  function entrar(){
+    window.location.href = "menu.html";  // Te lleva al menú
+  }
+</script>
+
+</body>
+</html>

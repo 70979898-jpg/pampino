@@ -1,0 +1,600 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Sabor Pampino — Restaurante Turístico</title>
+
+  <!-- Tipografías -->
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;500;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="src/css/estilos.css">
+
+</head>
+<body>
+
+<div class="wrap" id="app">
+    <header>
+      <div class="brand">
+        <div class="logo" aria-hidden="true">RS</div>
+        <div>
+          <h1>La Ruta del Sabor</h1>
+          <div class="lead">Restaurante turístico — platos típicos del Perú con explicaciones de ingredientes</div>
+        </div>
+      </div>
+
+      <nav>
+        <div class="flex" style="margin-right:8px">
+          <button class="btn" id="btn-export-order" title="Exportar pedido">Exportar pedido</button>
+          <button class="btn ghost" id="btn-clear-cart" title="Vaciar carrito">Vaciar</button>
+        </div>
+      </nav>
+    </header>
+
+    <section class="layout" aria-label="Catálogo y carrito">
+      <!-- IZQUIERDA: catálogo -->
+      <main>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+            <div class="controls">
+              <input id="search" type="search" placeholder="Buscar por nombre o ingrediente..." aria-label="Buscar platos" />
+              <select id="sort" aria-label="Ordenar">
+                <option value="popular">Ordenar: sugeridos</option>
+                <option value="price-asc">Precio: menor</option>
+                <option value="price-desc">Precio: mayor</option>
+              </select>
+            </div>
+
+            <div class="categories" role="tablist" aria-label="Categorías">
+              <button class="chip active" data-cat="all" role="tab" aria-selected="true">Todos</button>
+              <button class="chip" data-cat="entradas" role="tab">Entradas</button>
+              <button class="chip" data-cat="platos" role="tab">Platos</button>
+              <button class="chip" data-cat="postres" role="tab">Postres</button>
+              <button class="chip" data-cat="bebidas" role="tab">Bebidas (Perú)</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="height:12px"></div>
+
+        <div class="card" aria-live="polite">
+          <h2 style="margin-top:0">Menú</h2>
+          <div id="catalog" class="catalog" role="list">
+            <!-- Items renderizados con JS -->
+          </div>
+          <div id="no-results" class="muted" style="display:none;margin-top:12px">No se encontraron platos.</div>
+        </div>
+      </main>
+
+      <!-- DERECHA: carrito -->
+      <aside class="cart card" aria-label="Carrito de pedidos">
+        <h3 style="margin-top:0">Carrito</h3>
+        <div class="muted small">Items seleccionados</div>
+
+        <div id="cart-items" class="items" role="list"></div>
+
+        <div class="total-row">
+          <div>Total</div>
+          <div id="cart-total">S/ 0.00</div>
+        </div>
+
+        <div style="margin-top:12px;display:flex;gap:8px;flex-direction:column">
+          <button id="btn-checkout" class="btn">Confirmar pedido</button>
+          <button id="btn-export-json" class="btn ghost">Exportar JSON</button>
+          <input id="file-import" type="file" accept="application/json" style="display:none" />
+          <button id="btn-import-json" class="btn ghost">Importar pedido</button>
+        </div>
+
+        <div style="margin-top:12px" class="small muted">Los pedidos se guardan localmente. Este demo no procesa pagos.</div>
+      </aside>
+    </section>
+
+    <footer>
+      &copy; <strong>La Ruta del Sabor</strong> — Demo interactivo • Datos guardados en tu navegador
+    </footer>
+  </div>
+
+  <!-- Modal detalles -->
+  <div id="modal-root" aria-hidden="true"></div>
+
+  <script>
+    /***********************
+     * Datos iniciales (ejemplos)
+     ***********************/
+    const SAMPLE_DISHES = [
+      // Entradas
+      {
+        id: 'e1', category: 'entradas', name: 'Papa a la Huancaína (entrada)',
+        price: 12.00,
+        description: 'Rodajas de papa con suave salsa de ají amarillo y queso.',
+        ingredients: ['Papa', 'Queso fresco', 'Ají amarillo', 'Leche', 'Galleta salada', 'Huevo duro'],
+        image: 'imagenes/huancaina.jpg'
+      },
+      {
+        id: 'e2', category: 'entradas', name: 'Causa Limeña (entrada)',
+        price: 14.50,
+        description: 'Causa fría de papa amarilla con ají amarillo y relleno de pollo.',
+        ingredients: ['Papa amarilla', 'Ají amarillo', 'Pollo desmenuzado', 'Limón', 'Mayonesa'],
+        image: 'imagenes/causa.jpg'
+      },
+
+      // Platos 
+      {
+        id: 'p1', category: 'platos', name: 'picante de cuy',
+        price: 28.00,
+        description: 'Tiernos trozos de cuy cocidos en una crema picante de ajíes y maní, acompañados de papas y hierbas andinas.',
+        ingredients: ['Cuy, Ají panca, Ají amarillo, Maní, Cebolla, Ajo, Papas, Hierbas andinas, Caldo…'],
+        image: 'imagenes/picante.jpg'
+      },
+      {
+        id: 'p2', category: 'platos', name: 'Trucha a la Plancha',
+        price: 26.50,
+        description: 'Filete de trucha fresca cocinado a la plancha, sazonado suavemente y acompañado con ensalada y papas.',
+        ingredients: ['rucha fresca, Limón, Ajo, Sal, Pimienta, Aceite, Ensalada, Papas…'],
+        image: 'imagenes/plancha.jpg'
+      },
+      {
+        id: 'p4', category: 'platos', name: 'chicharron de trucha',
+        price: 32.00,
+        description: 'Crujientes trozos de trucha frita, sazonados y acompañados con papa, mote y salsa criolla.',
+        ingredients: ['Trucha fresca, Sal, Pimienta, Ajo, Harina, Aceite, Papa, Mote, Cebolla, Limón'],
+        image: 'imagenes/chicharront.jpg'
+      },
+ {
+        id: 'p5', category: 'platos', name: 'caja china',
+        price: 32.00,
+        description: 'Jugoso cerdo marinado y cocinado lentamente en caja china, logrando una piel crocante y carne suave. Servido con ensalada y papa o arroz.',
+        ingredients: ['Carne de cerdo, Sal, Pimienta, Ajo, Comino, Aceite, Limón, Ensalada, Papas'],
+        image: 'imagenes/caja.jpg'
+      },
+ {
+        id: 'p6', category: 'platos', name: 'chicharon de chancho',
+        price: 32.00,
+        description: 'ECrocrantes trozos de cerdo fritos lentamente, tiernos por dentro y dorados por fuera. Se sirve con mote, papa y salsa criolla.',
+        ingredients: ['Cordero', 'Culantro', 'Cebolla', 'Ajo', 'Ají amarillo', 'Arroz'],
+        image: 'imagenes/chichrronc.jpg'
+      },
+
+      // Postres
+      {
+        id: 'd1', category: 'postres', name: 'Picarones',
+        price: 10.00,
+        description: 'Buñuelos de zapallo y camote bañados en miel de chancaca.',
+        ingredients: ['Zapallo', 'Camote', 'Harina', 'Fermento', 'Chancaca'],
+        image: 'imagenes/picarones.jpg'
+      },
+      {
+        id: 'd2', category: 'postres', name: 'Suspiro a la Limeña',
+        price: 11.50,
+        description: 'Dulce tradicional a base de manjar blanco y merengue.',
+        ingredients: ['Leche condensada', 'Huevo', 'Azúcar', 'Vino dulce opcional'],
+        image: 'imagenes/suspiro.jpg'
+      },
+
+      // Bebidas peruanas
+      {
+        id: 'b1', category: 'bebidas', name: 'Chicha Morada',
+        price: 7.00,
+        description: 'Bebida tradicional hecha de maíz morado, con frutas y canela.',
+        ingredients: ['Maíz morado', 'Piña', 'Manzana', 'Canela', 'Clavo', 'Azúcar'],
+        image: 'imagenes/chicha.jpg'
+      },
+      {
+        id: 'b2', category: 'bebidas', name: 'Pisco Sour',
+        price: 18.00,
+        description: 'Cóctel emblemático del Perú a base de pisco, limón, clara de huevo y amargo de angostura.',
+        ingredients: ['Pisco', 'Limón', 'Huevo (clara)', 'Azúcar', 'Amargo de angostura'],
+        image: 'imagenes/pisco.jpg'
+      }
+    ];
+
+    /***********************
+     * Estado y persistencia
+     ***********************/
+    const STORAGE_KEY = 'ruta_sabor_cart_v1';
+    let catalog = SAMPLE_DISHES.slice();
+    let cart = {}; // {dishId: {id, qty, dishSnapshot}}
+
+    function loadCart(){
+      try{
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if(raw) cart = JSON.parse(raw);
+      }catch(e){ console.warn('No se pudo cargar carrito', e) }
+    }
+    function saveCart(){
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(cart));
+      renderCart();
+    }
+
+    /***********************
+     * Render catálogo
+     ***********************/
+    const catalogRoot = document.getElementById('catalog');
+    const noResults = document.getElementById('no-results');
+
+    function createDishCard(d){
+      const el = document.createElement('article');
+      el.className = 'dish';
+      el.setAttribute('role','listitem');
+      el.innerHTML = `
+        <img alt="${escapeHtml(d.name)}" src="${d.image}" loading="lazy"/>
+        <div class="meta">
+          <h4>${escapeHtml(d.name)} <span class="badge small">${d.category}</span></h4>
+          <div class="desc">${escapeHtml(d.description)}</div>
+          <div class="small" style="margin-top:6px">Ingredientes: ${d.ingredients.slice(0,4).join(', ')}${d.ingredients.length>4?'...':''}</div>
+          <div class="row">
+            <div>
+              <div class="price">S/ ${Number(d.price).toFixed(2)}</div>
+              <div class="small muted">100% ingredientes locales</div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
+              <div class="flex">
+                <button class="chip" data-action="details" data-id="${d.id}">Ver ingredientes</button>
+                <button class="btn" data-action="add" data-id="${d.id}">Añadir</button>
+              </div>
+              <div style="margin-top:6px" class="small muted">Cantidad:
+                <input aria-label="cantidad ${escapeHtml(d.name)}" type="number" min="1" value="1" style="width:64px;padding:6px;border-radius:6px;border:1px solid #eef3f7;margin-left:6px" data-qty-for="${d.id}">
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      return el;
+    }
+
+    function renderCatalog(filters = {q:'', category:'all', sort:'popular'}){
+      catalogRoot.innerHTML = '';
+      let list = catalog.slice();
+
+      // buscador por nombre o ingrediente
+      const q = (filters.q || '').trim().toLowerCase();
+      if(q){
+        list = list.filter(it => it.name.toLowerCase().includes(q) || it.ingredients.join(' ').toLowerCase().includes(q) || it.description.toLowerCase().includes(q));
+      }
+
+      // categoría
+      if(filters.category && filters.category !== 'all'){
+        list = list.filter(it => it.category === filters.category);
+      }
+
+      // ordenar
+      if(filters.sort === 'price-asc') list.sort((a,b) => a.price - b.price);
+      else if(filters.sort === 'price-desc') list.sort((a,b) => b.price - a.price);
+      // else popular: keep original
+
+      if(list.length === 0){
+        noResults.style.display = 'block';
+      } else {
+        noResults.style.display = 'none';
+        list.forEach(d => catalogRoot.appendChild(createDishCard(d)));
+      }
+    }
+
+    /***********************
+     * Modal para detalles
+     ***********************/
+    const modalRoot = document.getElementById('modal-root');
+
+    function openDetails(dish){
+      modalRoot.innerHTML = `
+        <div class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Detalles del plato">
+          <div class="modal">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+              <h3>${escapeHtml(dish.name)}</h3>
+              <div>
+                <button class="small-action" id="close-modal" aria-label="Cerrar detalles">✕</button>
+              </div>
+            </div>
+            <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px">
+              <img alt="${escapeHtml(dish.name)}" src="${dish.image}" style="width:220px;height:140px;border-radius:8px;object-fit:cover"/>
+              <div style="flex:1">
+                <p class="muted">${escapeHtml(dish.description)}</p>
+                <p><strong>Precio:</strong> S/ ${Number(dish.price).toFixed(2)}</p>
+                <p><strong>Ingredientes principales:</strong></p>
+                <div>${dish.ingredients.map(i => `<span class="ingredient-pill">${escapeHtml(i)}</span>`).join('')}</div>
+                <div style="margin-top:10px" class="small muted">Origen: receta tradicional / preparado en cocina local</div>
+              </div>
+            </div>
+
+            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
+              <button class="btn ghost" id="modal-add" data-id="${dish.id}">Añadir al carrito</button>
+              <button class="btn" id="modal-close">Cerrar</button>
+            </div>
+          </div>
+        </div>
+      `;
+      modalRoot.setAttribute('aria-hidden','false');
+
+      // listeners
+      document.getElementById('close-modal').addEventListener('click', closeModal);
+      document.getElementById('modal-close').addEventListener('click', closeModal);
+      document.getElementById('modal-add').addEventListener('click', (e) => {
+        const id = e.currentTarget.getAttribute('data-id');
+        addToCartWithDefaultQty(id);
+        closeModal();
+      });
+    }
+    function closeModal(){
+      modalRoot.innerHTML = '';
+      modalRoot.setAttribute('aria-hidden','true');
+    }
+
+    /***********************
+     * Carrito
+     ***********************/
+    const cartItemsRoot = document.getElementById('cart-items');
+    const cartTotalEl = document.getElementById('cart-total');
+
+    function addToCartWithDefaultQty(id){
+      // toma el qty que está en el input visible si existe
+      const qInput = document.querySelector(`input[data-qty-for="${id}"]`);
+      let qty = 1;
+      if(qInput){ qty = Math.max(1, parseInt(qInput.value) || 1); }
+      addToCart(id, qty);
+    }
+
+    function addToCart(id, qty=1){
+      const dish = catalog.find(x => x.id === id);
+      if(!dish) return alert('Plato no encontrado');
+      if(cart[id]){
+        cart[id].qty += qty;
+      } else {
+        cart[id] = { id: dish.id, qty: qty, snapshot: {...dish} };
+      }
+      saveCart();
+      flashMessage(`${dish.name} añadido al carrito (${cart[id].qty})`);
+    }
+
+    function updateQty(id, qty){
+      if(!cart[id]) return;
+      if(qty <= 0){ delete cart[id]; }
+      else cart[id].qty = qty;
+      saveCart();
+    }
+
+    function removeFromCart(id){
+      if(cart[id]) delete cart[id];
+      saveCart();
+    }
+
+    function clearCart() {
+    // 1. ELIMINACIÓN FORZADA DEL LOCAL STORAGE    
+    localStorage.setItem(STORAGE_KEY, '');
+    
+    
+    // 2. Limpieza del objeto en memoria para la sesión actual
+    cart = {}; 
+
+    renderCart();
+    flashMessage('Carrito vaciado');
+}
+
+    function renderCart(){
+      cartItemsRoot.innerHTML = '';
+      const ids = Object.keys(cart);
+      if(ids.length === 0){
+        cartItemsRoot.innerHTML = '<div class="muted">Carrito vacío. Añade platos desde el menú.</div>';
+        cartTotalEl.textContent = 'S/ 0.00';
+        return;
+      }
+      let total = 0;
+      ids.forEach(id => {
+        const item = cart[id];
+        const d = item.snapshot;
+        const itemEl = document.createElement('div');
+        itemEl.className = 'cart-item';
+        itemEl.innerHTML = `
+          <img src="${d.image}" alt="${escapeHtml(d.name)}" style="width:72px;height:56px;object-fit:cover;border-radius:6px"/>
+          <div style="flex:1">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div>
+                <div style="font-weight:700">${escapeHtml(d.name)}</div>
+                <div class="small muted">S/ ${Number(d.price).toFixed(2)}</div>
+              </div>
+              <div style="text-align:right">
+                <button class="small-action" title="Eliminar" data-remove="${id}">Eliminar</button>
+              </div>
+            </div>
+            <div style="margin-top:8px;display:flex;justify-content:flex-start;align-items:center;gap:8px">
+              <div class="qty">
+                <button data-dec="${id}" aria-label="Disminuir">−</button>
+                <input data-cart-qty="${id}" value="${item.qty}" min="1" style="width:44px;padding:6px;border-radius:6px;border:1px solid #eef3f7;text-align:center" />
+                <button data-inc="${id}" aria-label="Aumentar">+</button>
+              </div>
+              <div style="margin-left:10px" class="small muted">Subtotal: S/ ${(item.qty * d.price).toFixed(2)}</div>
+            </div>
+          </div>
+        `;
+        cartItemsRoot.appendChild(itemEl);
+
+        // events
+        itemEl.querySelector(`[data-inc="${id}"]`).addEventListener('click', ()=> { updateQty(id, item.qty+1); });
+        itemEl.querySelector(`[data-dec="${id}"]`).addEventListener('click', ()=> { updateQty(id, Math.max(0, item.qty-1)); });
+        itemEl.querySelector(`[data-remove="${id}"]`).addEventListener('click', ()=> { removeFromCart(id); });
+        itemEl.querySelector(`input[data-cart-qty="${id}"]`).addEventListener('change', (e)=> {
+          const v = Math.max(0, parseInt(e.target.value) || 0);
+          updateQty(id, v);
+        });
+
+        total += item.qty * d.price;
+      });
+
+      cartTotalEl.textContent = 'S/ ' + total.toFixed(2);
+    }
+
+    /***********************
+     * Gestos y listeners
+     ***********************/
+    // filtros UI
+    const chips = document.querySelectorAll('.chip[data-cat]');
+    chips.forEach(chip => chip.addEventListener('click', (e) => {
+      chips.forEach(c=>c.classList.remove('active'));
+      e.currentTarget.classList.add('active');
+      const cat = e.currentTarget.getAttribute('data-cat');
+      applyFilters();
+    }));
+
+    document.getElementById('search').addEventListener('input', debounce(()=> applyFilters(), 250));
+    document.getElementById('sort').addEventListener('change', ()=> applyFilters());
+
+    // delegación en catálogo (detalles / añadir)
+    catalogRoot.addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if(!btn) return;
+      const action = btn.getAttribute('data-action');
+      const id = btn.getAttribute('data-id');
+      if(action === 'details'){
+        const dish = catalog.find(x=>x.id===id);
+        if(dish) openDetails(dish);
+      } else if(action === 'add'){
+        addToCartWithDefaultQty(id);
+      }
+    });
+
+    document.getElementById('btn-clear-cart').addEventListener('click', clearCart);
+
+    // export/import pedido JSON
+    document.getElementById('btn-export-json').addEventListener('click', ()=> {
+      const data = { exportedAt: new Date().toISOString(), cart: cart };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'pedido_ruta_sabor_'+(new Date()).toISOString().slice(0,19).replace(/[:T]/g,'_')+'.json';
+      document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('btn-import-json').addEventListener('click', ()=> {
+      document.getElementById('file-import').click();
+    });
+    document.getElementById('file-import').addEventListener('change', (e) => {
+      const f = e.target.files[0];
+      if(!f) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try{
+          const parsed = JSON.parse(ev.target.result);
+          // formato simple: {cart: {id:{...}}}
+          if(parsed.cart) cart = parsed.cart;
+          saveCart();
+          alert('Pedido importado al carrito');
+        } catch(err){ alert('Error importando: '+err.message) }
+      };
+      reader.readAsText(f);
+      e.target.value = '';
+    });
+
+    // export pedido (botón en header)
+    document.getElementById('btn-export-order').addEventListener('click', ()=> {
+      const ordersRaw = localStorage.getItem('ruta_sabor_orders') || '[]';
+      const orders = JSON.parse(ordersRaw);
+      const blob = new Blob([JSON.stringify(orders, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'pedidos_ruta_sabor_'+(new Date()).toISOString().slice(0,19).replace(/[:T]/g,'_')+'.json';
+      document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    });
+
+    /***********************
+     * Utilidades y arranque
+     ***********************/
+    function applyFilters(){
+      const q = document.getElementById('search').value;
+      const cat = document.querySelector('.chip.active').getAttribute('data-cat');
+      const sort = document.getElementById('sort').value;
+      renderCatalog({ q, category: cat, sort });
+    }
+
+    function escapeHtml(s){ if(!s) return ''; return String(s).replace(/[&<>"']/g, function(m){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]; }); }
+
+    function debounce(fn, wait=200){
+      let t;
+      return function(...a){ clearTimeout(t); t = setTimeout(()=> fn.apply(this, a), wait); };
+    }
+
+    function flashMessage(msg){
+      // breve notificación en esquina superior derecha
+      const n = document.createElement('div');
+      n.textContent = msg;
+      n.style.position = 'fixed';
+      n.style.right = '18px';
+      n.style.top = '18px';
+      n.style.background = '#111';
+      n.style.color = '#fff';
+      n.style.padding = '10px 14px';
+      n.style.borderRadius = '8px';
+      n.style.zIndex = 9999;
+      n.style.boxShadow = '0 8px 24px rgba(12,18,27,0.18)';
+      document.body.appendChild(n);
+      setTimeout(()=> n.style.opacity = 0, 1200);
+      setTimeout(()=> n.remove(), 1700);
+    }
+
+    // inicializar
+    loadCart();
+    renderCatalog({q:'', category:'all', sort:'popular'});
+    renderCart();
+
+    // cerrar modal con escape
+    document.addEventListener('keydown', (e) => { if(e.key === 'Escape') closeModal(); });
+
+  </script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="src/js/comanda.js"></script>
+
+  <script>
+    // Ahora esta función se ejecuta DESPUÉS de que comanda.js cargó generarYMostrarPDF
+    document.getElementById('btn-checkout').addEventListener('click', ()=> {
+      const ids = Object.keys(cart);
+       if(ids.length === 0) return alert('El carrito está vacío');
+
+       // 1. Pedir datos básicos ANTES de generar el resumen
+       const nombre = prompt('Nombre para el pedido (cliente):');
+       if(!nombre) return alert('Pedido cancelado');
+       const direccion = prompt('Dirección o indicaciones (opcional):','');
+
+       // 2. Crear el objeto del pedido para enviarlo al generador de PDF
+       const pedido = {
+         cliente: nombre,
+         direccion: direccion,
+         fecha: new Date().toISOString(),
+         items: ids.map(id => ({...cart[id], totalItem: cart[id].qty * cart[id].snapshot.price}))
+       };
+
+       // 3. Llamar a la función que genera y abre el PDF modal
+       generarYMostrarPDF(pedido); 
+       const ordersRaw = localStorage.getItem('ruta_sabor_orders') || '[]';
+        const orders = JSON.parse(ordersRaw);
+
+       // 4. Preguntar tipo de comprobante
+        let comprobante = prompt(
+            "Seleccione el tipo de comprobante:\n1 = Boleta\n2 = Factura\n3 = Nota de Venta"
+        );
+
+        if(!comprobante) return alert("Pedido cancelado");
+
+        // Convertimos número a texto
+        if(comprobante === "1") comprobante = "Boleta";
+        else if(comprobante === "2") comprobante = "Factura";
+        else if(comprobante === "3") comprobante = "Nota de Venta";
+        else return alert("Opción no válida, pedido cancelado");
+
+        orders.push(pedido);
+        localStorage.setItem('ruta_sabor_orders', JSON.stringify(orders));
+
+        // 5. Vaciar carrito después del pedido
+        clearCart();
+     });
+  </script>
+</body>
+</html>
+
+<!-- Modal -->
+<div id="modalPDF" class="modal">
+  <div class="modal-content">
+    <span id="cerrarModal" class="close">&times;</span>
+
+    <h2>Resumen de tu pedido</h2>
+
+    <!-- Aquí aparecerá el PDF -->
+    <iframe id="visorPDF" style="width:100%; height:500px;" frameborder="0"></iframe>
+
+  </div>
+</div>
